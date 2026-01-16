@@ -170,6 +170,7 @@ def send():
     print("エージェント実行結果:")
     print("=" * 60)
     print(result)
+    config.mode = "chat"
 
 
 def command():

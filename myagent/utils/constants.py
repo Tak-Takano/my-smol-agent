@@ -5,7 +5,7 @@ from pathlib import Path
 from prompt_toolkit.styles import Style
 
 SUPPORTED_MODELS = ['gpt-5', 'gpt-5-mini', 'gpt-5-nano']
-DEFAULT_MODEL = 'gpt-5-nano'
+DEFAULT_MODEL = 'gpt-5-mini'
 VALID_MODES = ["one", "command", "chat", "edit", "send", "end"]
 
 class Colors(BaseModel):
