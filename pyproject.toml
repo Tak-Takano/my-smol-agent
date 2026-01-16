@@ -1,0 +1,29 @@
+[project]
+name = "my-smol-agent"
+version = "0.1.0"
+description = "A local file-operating agent using smolagents and OpenAI"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "smolagents",      # Hugging Faceのエージェントフレームワーク
+    "openai",          # OpenAI APIを利用するため
+    "python-dotenv",   # .envファイルからAPIキーを読み込むため
+    "ddgs>=9.10.0",
+    "markdownify>=1.2.2",
+    "requests>=2.32.5",
+    "python-docx>=0.8.11",  # Word (.docx) ファイル対応
+    "openpyxl>=3.1.3",      # Excel (.xlsx) ファイル対応
+    "pdfplumber>=0.10.0",     # PDF ファイル対応
+    "python-pptx>=0.6.21",    # PowerPoint (.pptx) ファイル対応
+]
+
+[project.scripts]
+myagent = "myagent.main:cli"
+
+[dependency-groups]
+dev = [
+    "ipykernel",       # Jupyter Notebookで試したい場合
+]
+
+[tool.uv]
+package = true
