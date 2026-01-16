@@ -24,6 +24,8 @@ def cli():
                     chat()
                 case "edit":
                     edit()
+                case "send":
+                    send()
                 case "end":
                     break
                 case other:
