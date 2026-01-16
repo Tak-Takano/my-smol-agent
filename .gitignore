@@ -1,0 +1,81 @@
+# OS関連
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# macOS固有の付随ファイル
+.AppleDouble
+.LSOverride
+Icon?
+# macOSのその他の隠しファイル
+._*
+
+# Windows関連
+ehthumbs.db
+Thumbs.db
+Desktop.ini
+
+# Python関連
+__pycache__/
+*.py[cod]
+*$py.class
+.env
+.env/
+env/
+venv/
+ENV/
+envs/
+*.egg-info/
+dist/
+build/
+*.egg
+*.log
+*.sqlite3
+*.sqlite
+.pytest_cache/
+.coverage
+.coverage.*
+*.cover
+*.pyc
+*.pyo
+*.pyd
+*.whl
+.mypy_cache/
+.tox/
+.metrics/
+
+# IDE/エディタ
+/.vscode/
+*.idea/
+*.iml
+*.sublime-workspace
+*.sublime-project
+
+# Jupyter
+.ipynb_checkpoints
+*.ipynb
+
+# テスト関連
+.pytest_cache/
+.coverage
+
+# Node関連（もしNodeプロジェクトがある場合用）
+node_modules/
+npm-debug.log*
+yarn-error.log*
+
+# ログ
+*.log
+
+# パーソナル環境
+.env
+.env.*
+.venv/
+venv/
+ENV/
+
+# パッケージ/配布
+dist/
+build/
+*.egg-info/
+*.whl
