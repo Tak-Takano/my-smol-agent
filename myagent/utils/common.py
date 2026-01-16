@@ -112,7 +112,7 @@ def parse_args():
     tmp_config['model'] = args.model
     tmp_config['directory'] = Path(args.root).resolve()
     tmp_config['mode'] = "command" if flg_interactive else "one"
-    tmp_config['prompt'] = args.prompt if args.prompt else load_task_from_file(args.file) if args.file else None
+    tmp_config['prompt'] = args.prompt if args.prompt else load_task_from_file(args.file) if args.file else ""
 
     config.update_from_dict(tmp_config)
 
