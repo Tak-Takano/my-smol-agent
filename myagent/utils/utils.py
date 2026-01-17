@@ -1,4 +1,4 @@
-from myagent.utils.constants import colors, SUPPORTED_MODELS, config
+from myagent.utils.constants import colors, SUPPORTED_MODELS, config, TASK_IDS
 from importlib.metadata import version
 import os
 import subprocess
@@ -64,6 +64,16 @@ def select_model_procedure(includings=[''], excludings=['']):
     answer = questionary.select("select a model", choices=model_list).ask()
     if answer is not None:
         config.model = answer # model name always is provided as "[distributor] [model name]"
+        white_print("Set model to ", config.model)
+    else:
+        white_print("Cancelled")
+
+def select_tasks():
+    # Get models
+    model_list = TASK_IDS
+    answer = questionary.select("select a task", choices=model_list).ask()
+    if answer is not None:
+        config.task_id = answer # model name always is provided as "[distributor] [model name]"
         white_print("Set model to ", config.model)
     else:
         white_print("Cancelled")
