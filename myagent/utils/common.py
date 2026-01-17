@@ -7,7 +7,7 @@ import questionary
 import os
 import sys
 from myagent.utils.constants import SUPPORTED_MODELS, DEFAULT_MODEL, config, custom_style
-from myagent.utils.utils import clear_screen, yellow_input, yellow_print, blue_input, blue_print, red_input, red_print,white_print,multi_input,call_directory_dialog, get_version,select_model_procedure
+from myagent.utils.utils import clear_screen, yellow_input, yellow_print, blue_input, blue_print, red_input, red_print,white_print,multi_input,call_directory_dialog, get_version,select_model_procedure,select_tasks
 import pprint
 import yaml
 
@@ -104,9 +104,7 @@ USER_TEXT
 
 
 def task_routing(prompt) -> str:
-    if "翻訳" in prompt:
-        pass
-    task_id = "SIMPLE_TRANS"
+    task_id = config.task_id
     # SIMPLE_TRANS, DOC_TRANS, DOC_REPORT, CODE_EDIT, WEB_REPORTのどれかをしていする
     template, filtered_tools = get_agent_instruction(task_id)
     return task_id, template, filtered_tools
@@ -206,7 +204,7 @@ def send():
 
 def command():
     global _agent_cache
-    command_list = ["ls","cd","edit","chat","recall","clear","cls","q","end","exit","quit","show model","show env","show version","set model"]
+    command_list = ["ls","cd","edit","chat","recall","clear","cls","q","end","exit","quit","show model","show env","show version","set model","set task"]
     msg = questionary.autocomplete("(command)$ ", choices=command_list, style=custom_style).ask()
     
     if " " in msg:
@@ -311,6 +309,8 @@ def command():
             if len(cmds) < 3:
                 if cmds[1] == 'model':
                     select_model_procedure()
+                elif cmds[1] == 'task':
+                    select_tasks()
                 else:
                     red_print(f'Invalid comamnd {msg}. Type "help" for command list')
                     config.mode = "command"

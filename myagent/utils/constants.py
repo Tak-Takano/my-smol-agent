@@ -7,6 +7,7 @@ from prompt_toolkit.styles import Style
 SUPPORTED_MODELS = ['gpt-5', 'gpt-5-mini', 'gpt-5-nano']
 DEFAULT_MODEL = 'gpt-5-mini'
 VALID_MODES = ["one", "command", "chat", "edit", "send", "end"]
+TASK_IDS = ["SIMPLE_TRANS", "DOC_TRANS", "DOC_REPORT", "CODE_EDIT", "WEB_REPORT"]
 
 class Colors(BaseModel):
     reset:str = "\x1b[0m"
@@ -31,6 +32,7 @@ class AppConfig(BaseModel):
     model:str = "gpt-5-nano"
     directory:Path = Field(default_factory=lambda: Path(".").resolve())
     prompt:str = ""
+    task_id:str = "SIMPLE_TRANS"
 
     def save_to_yaml(self, file_path: str):
             exclude_keys = {"directory", "prompt"}
