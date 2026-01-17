@@ -1,0 +1,61 @@
+common_system_prompt: |
+  あなたはプロフェッショナルなAIエージェントです。
+  生成したコードを自分で実行(Python実行など)してはいけません。
+
+# tools -1:None, 0:list_directory, 1:read_file, 2:write_file, 3:append_to_file,
+# 4:find_files, 5:read_word, 6:read_excel, 7:read_excel_as_records, 8:read_pdf
+# 9:read_powerpoint, 10:WebSearchTool
+tasks:
+  SIMPLE_TRANS:
+    tools_allowed: []
+    description: "プロンプト内の文章を翻訳"
+    constraints: |
+      - 回答はCLI（標準出力）に直接出力してください。
+      - ファイル操作は一切行わないでください。
+    steps: |
+      1. 入力文の言語を特定する。
+      2. 指定された言語に翻訳し、結果のみを回答する。
+
+  DOC_TRANS:
+    tools_allowed: [0, 1, 2, 4, 5, 6, 8, 9] # 0を追加
+    description: "ファイル内の文章を翻訳"
+    constraints: |
+      - 成果物をファイルとして生成することが目的です。
+      - 既存ファイルを上書きする場合はバックアップを作成してください。
+    steps: |
+      1. list_directory または find_files で対象ファイルを特定する。
+      2. ファイル形式に応じて適切なツール（read_file, read_word等）で内容を取得する。
+      3. 翻訳を行い、write_file を使って結果を出力する。
+
+  DOC_REPORT:
+    tools_allowed: [0, 1, 2, 4, 5, 6, 8, 9] # 0を追加
+    description: "文書レポート"
+    constraints: |
+      - 成果物をファイルとして生成することが目的です。
+      - 既存ファイルを上書きする場合はバックアップを作成してください。
+    steps: |
+      1. list_directory で構造を把握する。
+      2. 必要なファイルを読み込み、内容を把握する。
+      3. 指示に基づいた文章を生成し、write_file で保存する。
+
+  CODE_EDIT:
+    tools_allowed: [0, 1, 2, 3, 4]
+    description: "コード書き換え"
+    constraints: |
+      - 成果物をファイルとして生成することが目的です。
+      - 既存ファイルを上書きする場合はバックアップを作成してください。
+    steps: |
+      1. list_directory でプロジェクト構造を把握する。
+      2. 関連ファイルを読み込み、コードを生成する。
+      3. write_file を使って修正を反映する。
+
+  WEB_REPORT:
+    tools_allowed: [2, 10]
+    description: "Webレポート"
+    constraints: |
+      - 成果物をファイルとして生成することが目的です。
+      - WebSearchTool を使用して最新の情報を取得してください。
+    steps: |
+      1. まず、今日の日付を確認する。
+      2. WebSearchTool を使って検索し、内容をまとめる。
+      3. write_file で結果を保存する。

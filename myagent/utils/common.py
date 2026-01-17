@@ -7,13 +7,14 @@ import questionary
 import os
 import sys
 from myagent.utils.constants import SUPPORTED_MODELS, DEFAULT_MODEL, config, custom_style
-from myagent.utils.utils import clear_screen, yellow_input, yellow_print, blue_input, blue_print, red_input, red_print,multi_input,call_directory_dialog, get_version,select_model_procedure
+from myagent.utils.utils import clear_screen, yellow_input, yellow_print, blue_input, blue_print, red_input, red_print,white_print,multi_input,call_directory_dialog, get_version,select_model_procedure
 import pprint
+import yaml
 
 
 _agent_cache = {}
 
-def create_agent(model_id: str):
+def create_agent(model_id: str, task_id: str, filtered_tools:list):
     global _agent_cache
     """指定されたモデルIDでエージェントを作成"""
     # バリデーション
@@ -23,8 +24,8 @@ def create_agent(model_id: str):
             f"サポートされているモデル: {', '.join(SUPPORTED_MODELS)}"
         )
     
-    if model_id in _agent_cache.keys():
-        return _agent_cache[model_id]
+    if task_id in _agent_cache.keys():
+        return _agent_cache[task_id]
     
     # モデルの初期化
     model = OpenAIModel(
@@ -34,55 +35,81 @@ def create_agent(model_id: str):
     
     # エージェントの作成（ファイルシステム操作ツール付き）
     agent = CodeAgent(
-        tools=[WebSearchTool(),
-                agent_tools.list_directory,
-                agent_tools.read_file,
-                agent_tools.write_file,
-                agent_tools.append_to_file,
-                agent_tools.find_files,
-                agent_tools.read_word,
-                agent_tools.read_excel,
-                agent_tools.read_excel_as_records,
-                agent_tools.read_pdf,
-                agent_tools.read_powerpoint
-            ],
+        tools=filtered_tools,
         model=model,
         add_base_tools=True
     )
 
-    _agent_cache[model_id] = agent
+    _agent_cache[task_id] = agent
     
     return agent
 
-
-def build_task() -> str:
+def get_agent_instruction(task_id):
     """
-    ユーザー入力を、エージェントが実行しやすい task 文章に整形します。
+    YAMLから指示文を生成し、許可されたツールのみをフィルタリングして返す
     """
-    user_text = config.prompt
-    root = str(config.directory)
-    return f"""あなたはローカルフォルダを操作できるエージェントです。
-作業対象ルート: {root}
+    parent = Path(__file__).resolve().parent
+    with open(parent/"instructions.yaml", 'r', encoding='utf-8') as f:
+        instruction = yaml.safe_load(f)
 
+    if task_id not in instruction['tasks']:
+        raise ValueError(f"Task ID '{task_id}' が見つかりません。")
+
+    task_data = instruction['tasks'][task_id]
+    common_prompt = instruction['common_system_prompt']
+    # --- 1. システムプロンプトの組み立て ---
+    full_prompt = f"""
+{common_prompt}
+ROOT
 ユーザー要求:
-{user_text}
+USER_TEXT
 
-重要（この環境の制約・運用ルール）:
-- あなたは「成果物（ファイル）を生成する」ことが目的です。Pythonコードを実行して検証しないでください。
-  - 禁止: import テスト、生成したスクリプトの実行、pip/poetry/conda 等でのインストール、サンドボックス内での任意コード実行
-- フォルダ操作やファイル読み書きは、必ず提供ツールで行ってください（OS操作や open() 直叩きはしない）。
-- 追加依存が必要な場合は、requirements.txt を勝手に更新しないでください。
-  - 代わりに「必要な依存」と「想定バージョン」を回答内コメントや別途提案として示してください。
+# あなたの目的: {task_data['description']}
 
-進め方（推奨手順）:
-- 日時の指定（今日/何月何日 等）がある場合は、最初に今日の日付を確認する
-- まず list_directory("{root}") で構造を把握する
-- 対象ファイルを find_files で特定し、必要に応じて read_file で読む
-  - Wordなら read_word、Excelなら read_excel、PDFなら read_pdf、PowerPointなら read_powerpoint を使う
-- Web検索の指示があったら WebSearchTool で検索する
-- 生成物は指示があれば write_file で保存する
-  - 既存ファイルを上書きする場合は、上書き前にバックアップを作る（このプロジェクトの write_file はバックアップ付き）
+# 重要（この環境の制約・運用ルール）:
+{task_data['constraints']}
+
+# 進め方（推奨手順）:
+{task_data['steps']}
 """
+    full_prompt = full_prompt.replace("USER_TEXT", "{user_text}")
+    if task_id in ['DOC_TRANS', 'DOC_REPORT', 'CODE_EDIT']:
+        full_prompt = full_prompt.replace("ROOT", "作業対象ルート: {root}\n")
+    else:
+        full_prompt = full_prompt.replace("ROOT", "")
+
+    # --- 2. ツールのフィルタリング ---
+    all_tools=[
+        agent_tools.list_directory,
+        agent_tools.read_file,
+        agent_tools.write_file,
+        agent_tools.append_to_file,
+        agent_tools.find_files,
+        agent_tools.read_word,
+        agent_tools.read_excel,
+        agent_tools.read_excel_as_records,
+        agent_tools.read_pdf,
+        agent_tools.read_powerpoint,
+        WebSearchTool()]
+    # tools_allowed が [] の場合は空リスト、そうでなければインデックスで抽出
+    allowed_indices = task_data.get('tools_allowed', [])
+
+    # -1 が含まれている場合の考慮（もし修正前のYAMLを使う場合）
+    if -1 in allowed_indices:
+        filtered_tools = []
+    else:
+        filtered_tools = [all_tools[i] for i in allowed_indices if i < len(all_tools)]
+
+    return full_prompt.strip(), filtered_tools
+
+
+def task_routing(prompt) -> str:
+    if "翻訳" in prompt:
+        pass
+    task_id = "SIMPLE_TRANS"
+    # SIMPLE_TRANS, DOC_TRANS, DOC_REPORT, CODE_EDIT, WEB_REPORTのどれかをしていする
+    template, filtered_tools = get_agent_instruction(task_id)
+    return task_id, template, filtered_tools
 
 def parse_args():
     argv = sys.argv[1:]
@@ -163,13 +190,17 @@ def chat():
 
 
 def send():
-    agent = create_agent(config.model)
-    task = build_task()
+    user_text = config.prompt
+    root = str(config.directory)
+    task_id, template, filtered_tools = task_routing(user_text)
+    task =  template.format(user_text=user_text, root=root)
+    agent = create_agent(config.model, task_id, filtered_tools)
     result = agent.run(task)
-    print("\n" + "=" * 60)
-    print("エージェント実行結果:")
-    print("=" * 60)
-    print(result)
+
+    red_print("\n" + "=" * 60)
+    red_print("エージェント実行結果:")
+    red_print("=" * 60)
+    white_print(result)
     config.mode = "chat"
 
 
