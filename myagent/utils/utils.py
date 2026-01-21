@@ -74,7 +74,7 @@ def select_tasks():
     answer = questionary.select("select a task", choices=model_list).ask()
     if answer is not None:
         config.task_id = answer # model name always is provided as "[distributor] [model name]"
-        white_print("Set model to ", config.model)
+        white_print("Set task to ", config.task_id)
     else:
         white_print("Cancelled")
 
