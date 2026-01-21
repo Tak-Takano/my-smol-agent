@@ -6,7 +6,7 @@ from pathlib import Path
 import questionary
 import os
 import sys
-from myagent.utils.constants import SUPPORTED_MODELS, DEFAULT_MODEL, config, custom_style
+from myagent.utils.constants import SUPPORTED_MODELS, DEFAULT_MODEL, TASK_IDS, config, custom_style
 from myagent.utils.utils import clear_screen, yellow_input, yellow_print, blue_input, blue_print, red_input, red_print,white_print,multi_input,call_directory_dialog, get_version,select_model_procedure,select_tasks
 import pprint
 import yaml
@@ -20,8 +20,8 @@ def create_agent(model_id: str, task_id: str, filtered_tools:list):
     # バリデーション
     if model_id not in SUPPORTED_MODELS:
         raise ValueError(
-            f"無効なモデルID: {model_id}\n"
-            f"サポートされているモデル: {', '.join(SUPPORTED_MODELS)}"
+            f"Invalid model ID: {model_id}\n"
+            f"Available models: {', '.join(SUPPORTED_MODELS)}"
         )
     
     if task_id in _agent_cache.keys():
@@ -53,7 +53,7 @@ def get_agent_instruction(task_id):
         instruction = yaml.safe_load(f)
 
     if task_id not in instruction['tasks']:
-        raise ValueError(f"Task ID '{task_id}' が見つかりません。")
+        raise ValueError(f"Task ID '{task_id}' not found")
 
     task_data = instruction['tasks'][task_id]
     common_prompt = instruction['common_system_prompt']
@@ -111,19 +111,28 @@ def task_routing(prompt) -> str:
 
 def parse_args():
     argv = sys.argv[1:]
-    parser = argparse.ArgumentParser(description="Folder agent runner")
+    parser = argparse.ArgumentParser(description="Folder agent runner",formatter_class=argparse.ArgumentDefaultsHelpFormatter)
     group = parser.add_mutually_exclusive_group(required=False)
     group.add_argument("-p", "--prompt", type=str, help="Set prompt directly")
     group.add_argument("-f", "--file", type=str, help="Specify the instruction file (encode=utf-8)")
-    parser.add_argument("--root", type=str, default=".", help="Specify the working directory(Default: .)")
+    parser.add_argument("--root", type=str, default=".", help="Specify the working directory (Default: .)")
     parser.add_argument(
         "-m",
         "--model",
         type=str,
         default=DEFAULT_MODEL,
         choices=SUPPORTED_MODELS,
-        help=f"使用するモデル（デフォルト: {DEFAULT_MODEL}）。"
-             f"選択可能: {', '.join(SUPPORTED_MODELS)}"
+        help=f"Model to use (Default: {DEFAULT_MODEL})\t"
+             f"Available options: {', '.join(SUPPORTED_MODELS)}"
+    )
+    parser.add_argument(
+        "-t",
+        "--task",
+        type=str,
+        default=TASK_IDS[0],
+        choices=TASK_IDS,
+        help=f"Task to run (Default: {TASK_IDS[0]})\t"
+             f"Available options: {', '.join(TASK_IDS)}"
     )
 
     args = parser.parse_args(argv)
@@ -196,7 +205,7 @@ def send():
     result = agent.run(task)
 
     red_print("\n" + "=" * 60)
-    red_print("エージェント実行結果:")
+    red_print("Agent Run Result:")
     red_print("=" * 60)
     white_print(result)
     config.mode = "chat"
